@@ -2,7 +2,7 @@
   EJEMPLO SIMPLE: WEMOS DATALOGGER + ESP32-C3 T-OI PLUS
 
   Guarda cada 3 segundos:
-    counter,fecha,hora
+    voltaje_bateria_v,fecha,hora
 
   Crea un archivo CSV distinto cada día: /YYYY-MM-DD.csv
 
@@ -18,11 +18,11 @@
 #include <SPI.h>
 #include <SD.h>
 #include <RTClib.h>
+#include "esp_adc_cal.h"
 
 RTC_DS1307 rtc;
 SPIClass spiSD(SPI);
-
-unsigned long counter = 0;
+esp_adc_cal_characteristics_t adcCaracteristicas;
 
 void setup() {
   Serial.begin(115200);
@@ -41,6 +41,10 @@ void setup() {
   if (!rtc.isrunning()) {
     rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
   }
+
+  // Batería: GPIO2, ADC de 12 bits y atenuación máxima.
+  esp_adc_cal_characterize(ADC_UNIT_1, ADC_ATTEN_DB_12, ADC_WIDTH_BIT_12,
+                           1100, &adcCaracteristicas);
 
   // SCLK, MISO, MOSI y CS del shield.
   spiSD.begin(5, 6, 7, 10);
@@ -67,7 +71,7 @@ void loop() {
   if (!SD.exists(nombreArchivo)) {
     File archivo = SD.open(nombreArchivo, FILE_WRITE);
     if (archivo) {
-      archivo.println("counter,fecha,hora");
+      archivo.println("voltaje_bateria_v,fecha,hora");
       archivo.close();
     }
   }
@@ -76,15 +80,21 @@ void loop() {
   File archivo = SD.open(nombreArchivo, FILE_APPEND);
 
   if (archivo) {
-    counter++;
+    uint32_t lecturaRaw = analogRead(2);
+    uint32_t milivoltios = esp_adc_cal_raw_to_voltage(
+        lecturaRaw, &adcCaracteristicas);
 
-    archivo.printf("%lu,%04u-%02u-%02u,%02u:%02u:%02u\n",
-                   counter,
+    // El factor 2 compensa el divisor resistivo de la placa.
+    float voltajeBateria = (milivoltios * 2.0f) / 1000.0f;
+
+    archivo.printf("%.2f,%04u-%02u-%02u,%02u:%02u:%02u\n",
+                   voltajeBateria,
                    ahora.year(), ahora.month(), ahora.day(),
                    ahora.hour(), ahora.minute(), ahora.second());
     archivo.close();
 
-    Serial.printf("Registro %lu guardado en %s\n", counter, nombreArchivo);
+    Serial.printf("Bateria: %.2f V. Registro guardado en %s\n",
+                  voltajeBateria, nombreArchivo);
   } else {
     Serial.println("No se pudo abrir el archivo.");
   }

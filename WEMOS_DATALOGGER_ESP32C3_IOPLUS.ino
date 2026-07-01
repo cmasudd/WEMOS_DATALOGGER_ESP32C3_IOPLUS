@@ -21,11 +21,10 @@
     Shield D8 / SD CS     -> GPIO10
 
   Formato de cada fila:
-    counter,fecha,hora
-    1,2026-06-30,14:25:10
+    voltaje_bateria_v,fecha,hora
+    4.12,2026-06-30,14:25:10
 
-  El contador comienza en cero después de cada reinicio. Para registrar un
-  sensor, agregue nuevas columnas en CSV_HEADER y en guardarRegistro().
+  La batería se mide en GPIO2 mediante el divisor de voltaje de la placa.
 
   Autor: Alejandro Rebolledo
   Correo: arebolledo@udd.cl
@@ -36,6 +35,7 @@
 #include <SD.h>
 #include <SPI.h>
 #include <Wire.h>
+#include "esp_adc_cal.h"
 
 // I2C: el orden de Wire.begin es SDA, SCL.
 constexpr uint8_t I2C_SDA_PIN = 18;
@@ -46,17 +46,18 @@ constexpr uint8_t SD_SCLK_PIN = 5;
 constexpr uint8_t SD_MISO_PIN = 6;
 constexpr uint8_t SD_MOSI_PIN = 7;
 constexpr uint8_t SD_CS_PIN = 10;
+constexpr uint8_t BAT_ADC_PIN = 2;
 
 constexpr uint32_t SERIAL_BAUD_RATE = 115200;
 constexpr uint32_t INTERVALO_REGISTRO_MS = 3000;
-constexpr char CSV_HEADER[] = "counter,fecha,hora\n";
+constexpr char CSV_HEADER[] = "voltaje_bateria_v,fecha,hora\n";
 
 RTC_DS1307 rtc;
 SPIClass spiSD(SPI);
+esp_adc_cal_characteristics_t adcCaracteristicas;
 
 bool rtcDisponible = false;
 bool sdDisponible = false;
-uint32_t contador = 0;
 uint32_t ultimoRegistroMs = 0;
 
 bool inicializarRTC();
@@ -64,6 +65,7 @@ bool inicializarSD();
 bool asegurarArchivoDiario(const char *ruta);
 bool guardarRegistro(const DateTime &fechaHora);
 void construirRutaDiaria(const DateTime &fechaHora, char *ruta, size_t capacidad);
+float leerVoltajeBateria();
 
 void setup() {
   Serial.begin(SERIAL_BAUD_RATE);
@@ -74,6 +76,9 @@ void setup() {
 
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
   rtcDisponible = inicializarRTC();
+
+  esp_adc_cal_characterize(ADC_UNIT_1, ADC_ATTEN_DB_12, ADC_WIDTH_BIT_12,
+                           1100, &adcCaracteristicas);
 
   spiSD.begin(SD_SCLK_PIN, SD_MISO_PIN, SD_MOSI_PIN, SD_CS_PIN);
   sdDisponible = inicializarSD();
@@ -164,9 +169,9 @@ bool guardarRegistro(const DateTime &fechaHora) {
   }
 
   char fila[48];
-  const uint32_t numeroRegistro = contador + 1;
-  snprintf(fila, sizeof(fila), "%lu,%04u-%02u-%02u,%02u:%02u:%02u\n",
-           static_cast<unsigned long>(numeroRegistro),
+  const float voltajeBateria = leerVoltajeBateria();
+  snprintf(fila, sizeof(fila), "%.2f,%04u-%02u-%02u,%02u:%02u:%02u\n",
+           voltajeBateria,
            fechaHora.year(), fechaHora.month(), fechaHora.day(),
            fechaHora.hour(), fechaHora.minute(), fechaHora.second());
 
@@ -180,8 +185,16 @@ bool guardarRegistro(const DateTime &fechaHora) {
   archivo.close();
 
   if (registroGuardado) {
-    contador = numeroRegistro;
     Serial.printf("%s: %s", ruta, fila);
   }
   return registroGuardado;
+}
+
+float leerVoltajeBateria() {
+  const uint32_t lecturaRaw = analogRead(BAT_ADC_PIN);
+  const uint32_t milivoltiosADC =
+      esp_adc_cal_raw_to_voltage(lecturaRaw, &adcCaracteristicas);
+
+  // El divisor resistivo reduce a la mitad el voltaje que llega al ADC.
+  return (milivoltiosADC * 2.0f) / 1000.0f;
 }

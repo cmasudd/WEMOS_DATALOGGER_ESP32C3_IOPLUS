@@ -48,16 +48,47 @@ Los dos puntos principales son:
 - Escribe el encabezado solamente al crear el archivo.
 - Agrega una fila cada 3 segundos mediante `FILE_APPEND`, sin borrar registros
   anteriores.
-- Guarda un contador, la fecha y la hora:
+- Mide el voltaje de la batería mediante el ADC del GPIO2.
+- Guarda el voltaje de la batería, la fecha y la hora:
 
 ```csv
-counter,fecha,hora
-1,2026-06-30,14:25:10
-2,2026-06-30,14:25:13
+voltaje_bateria_v,fecha,hora
+4.12,2026-06-30,14:25:10
+4.11,2026-06-30,14:25:13
 ```
 
-El contador vuelve a cero al reiniciar la placa. Se incrementa únicamente
-después de que una fila se haya escrito correctamente.
+La lectura utiliza GPIO2, ADC de 12 bits, atenuación máxima (`ADC_ATTEN_DB_12`)
+y calibración nominal de 1100 mV. En versiones anteriores del core esta
+atenuación se denominaba `ADC_ATTEN_DB_11`; ambas constantes representan el
+mismo comportamiento en el ESP32-C3. El resultado se multiplica por dos para
+compensar el divisor resistivo de la placa. Ese factor debe ajustarse si se
+utiliza una placa o un divisor diferente.
+
+### Referencia de la medición de batería
+
+La implementación fue adaptada del código **Proyecto HIRI usando BLE,
+versión 0.02**, desarrollado por Alejandro Rebolledo D. En ese proyecto la
+batería se mide mediante el ADC del GPIO2 con esta conversión:
+
+```cpp
+esp_adc_cal_characterize(
+    ADC_UNIT_1,
+    ADC_ATTEN_DB_12,
+    ADC_WIDTH_BIT_12,
+    1100,
+    &adcCaracteristicas);
+
+uint32_t milivoltios = esp_adc_cal_raw_to_voltage(
+    analogRead(2),
+    &adcCaracteristicas);
+
+float voltajeBateria = (milivoltios * 2.0f) / 1000.0f;
+```
+
+El código HIRI original utilizaba `ADC_ATTEN_DB_11`. En el core ESP32 actual
+esa constante está obsoleta y se reemplazó por `ADC_ATTEN_DB_12`, que conserva
+el mismo comportamiento para esta placa. El factor `2.0` corresponde al
+divisor resistivo empleado para medir la batería.
 
 ## Requisitos
 
@@ -88,8 +119,8 @@ Para cambiar el período de muestreo, modifique
 
 La carpeta [`EJEMPLO_SIMPLE`](EJEMPLO_SIMPLE/) contiene una segunda versión
 con un flujo más directo y menos funciones. Conserva los mismos pines, el
-archivo CSV diario, el modo append, el contador y la fecha/hora, pero utiliza
-un `delay(3000)` para que sea más fácil de estudiar.
+archivo CSV diario, el modo append, el voltaje de batería y la fecha/hora,
+pero utiliza un `delay(3000)` para que sea más fácil de estudiar.
 
 Abra `EJEMPLO_SIMPLE/EJEMPLO_SIMPLE.ino` como un sketch independiente en
 Arduino IDE. No copie ambos archivos `.ino` dentro de la misma carpeta porque
