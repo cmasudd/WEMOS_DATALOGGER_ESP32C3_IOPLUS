@@ -140,33 +140,28 @@ compilación y carga. Después del primer ajuste, la pila del RTC debe conservar
 la hora con la placa apagada. Si la hora vuelve a perderse, revise o cambie la
 pila.
 
-## Descargo de responsabilidad
 
-Este proyecto se entrega con fines educativos y experimentales, tal como está,
-sin garantías expresas ni implícitas. El autor no garantiza que el código sea
-adecuado para una aplicación específica ni que funcione sin errores en todas
-las combinaciones de placas, shields, tarjetas o bibliotecas.
+## Licenciamiento propuesto — en revisión
 
-Antes de energizar el circuito, el usuario debe comprobar el pinout, la
-orientación del shield y los niveles de alimentación. El autor no se hace
-responsable por pérdida de datos, daños a componentes, fallas de funcionamiento
-ni daños directos o indirectos derivados del montaje, modificación o uso de
-este material. No se recomienda utilizar este ejemplo, sin validaciones y
-protecciones adicionales, en sistemas críticos, médicos, de seguridad o de
-control industrial.
+El esquema descrito en
+[`LICENCIAMIENTO_PROPUESTO.md`](LICENCIAMIENTO_PROPUESTO.md) es una **propuesta
+en revisión**. Todavía no constituye una política institucional aprobada ni una
+concesión definitiva de licencia. Debe ser validado por las unidades jurídica
+y de transferencia tecnológica de la Universidad del Desarrollo antes de su
+adopción.
 
-## Licencia
+El archivo [`LICENSE`](LICENSE) existente (CC BY 4.0) no se modifica y sigue
+vigente mientras la revisión no concluya.
 
-El código y la documentación original de este proyecto están disponibles bajo
-la licencia
-[Creative Commons Atribución 4.0 Internacional (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es).
-Se permite compartir y adaptar el material, incluso con fines comerciales,
-siempre que se reconozca adecuadamente la autoría, se incluya un enlace a la
-licencia y se indiquen los cambios realizados.
+Mientras esa revisión no termine, no debe asumirse que los logos, marcas,
+código, documentación o datos de este repositorio pueden reutilizarse bajo las
+licencias propuestas.
 
-Copyright © 2026 Alejandro Rebolledo, `arebolledo@udd.cl`.
-
-Consulte el archivo [`LICENSE`](LICENSE) para conocer los términos aplicables.
-Las fotografías, marcas, logotipos, bibliotecas y demás materiales de terceros
-no quedan relicenciados por este proyecto y conservan las licencias y derechos
-de sus respectivos titulares.
+**Aviso de uso:** los diseños, prototipos, software y firmware de este proyecto
+se proporcionan tal como están y sin garantía, conforme a la licencia
+aplicable. Su publicación no constituye certificación de seguridad,
+rendimiento ni idoneidad para un uso particular. Quien fabrique, modifique,
+integre u opere estos materiales fuera de una actividad expresamente
+supervisada por C+/UDD debe realizar su propia evaluación técnica, de
+seguridad y regulatoria. Este aviso no agrega restricciones a los derechos
+concedidos por la licencia abierta.
